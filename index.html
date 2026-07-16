@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Двухмерная игра о сборе припасов, вылазках и выживании в бункере">
+    <title>60 секунд до бункера</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game-app">
+
+    <!-- СТАРТОВЫЙ ЭКРАН -->
+    <section id="start-screen" class="screen screen-active" aria-labelledby="game-title">
+        <div class="menu-card">
+            <p class="menu-label">Игра на выживание</p>
+            <h1 id="game-title">60 секунд до бункера</h1>
+            <p class="menu-description">
+                Собери еду и воду, доберись до убежища, исследуй его комнаты
+                и совершай вылазки в разрушенный подземный комплекс.
+            </p>
+
+            <div class="controls-panel">
+                <h2>Управление</h2>
+
+                <div class="control-row">
+                    <span class="keyboard-key">W</span>
+                    <span class="keyboard-key">A</span>
+                    <span class="keyboard-key">S</span>
+                    <span class="keyboard-key">D</span>
+                    <span class="control-description">Передвижение</span>
+                </div>
+
+                <div class="control-row">
+                    <span class="keyboard-key">↑</span>
+                    <span class="keyboard-key">←</span>
+                    <span class="keyboard-key">↓</span>
+                    <span class="keyboard-key">→</span>
+                    <span class="control-description">Альтернативное передвижение</span>
+                </div>
+
+                <div class="control-row">
+                    <span class="keyboard-key keyboard-key-wide">E</span>
+                    <span class="control-description">Взаимодействие и вход</span>
+                </div>
+
+                <div class="control-row">
+                    <span class="keyboard-key keyboard-key-wide">R</span>
+                    <span class="control-description">Разговор в комнатах</span>
+                </div>
+
+                <div class="control-row">
+                    <span class="keyboard-key keyboard-key-wide">Esc</span>
+                    <span class="control-description">Закрыть карту комнат</span>
+                </div>
+            </div>
+
+            <button id="start-game-button" class="game-button game-button-primary game-button-large" type="button">
+                Играть
+            </button>
+        </div>
+    </section>
+
+    <!-- СБОР ПРИПАСОВ ПЕРЕД ВЗРЫВОМ -->
+    <section id="scavenging-screen" class="screen" aria-label="Сбор припасов">
+        <div id="scavenging-interface">
+            <header id="scavenging-hud">
+                <div class="hud-block timer-block">
+                    <span class="hud-label">До взрыва</span>
+                    <strong id="scavenging-timer">60</strong>
+                </div>
+
+                <div class="hud-block">
+                    <span class="resource-icon resource-icon-food">■</span>
+                    <span class="hud-label">Еда</span>
+                    <strong id="scavenging-food-count">0</strong>
+                </div>
+
+                <div class="hud-block">
+                    <span class="resource-icon resource-icon-water">■</span>
+                    <span class="hud-label">Вода</span>
+                    <strong id="scavenging-water-count">0</strong>
+                </div>
+
+                <button id="scavenging-sound-button" class="icon-button" type="button" aria-label="Включить или выключить звук">🔊</button>
+            </header>
+
+            <div id="scavenging-game-wrapper">
+                <canvas id="scavenging-canvas" width="1280" height="720" aria-label="Карта квартиры">
+                    Ваш браузер не поддерживает Canvas.
+                </canvas>
+
+                <div id="interaction-hint" class="interaction-hint" hidden>
+                    <span class="keyboard-key keyboard-key-wide">E</span>
+                    <span>Войти в бункер</span>
+                </div>
+
+                <button id="enter-bunker-button" class="game-button game-button-bunker" type="button" hidden>
+                    Войти в бункер
+                </button>
+
+                <div id="pickup-notification" class="pickup-notification" aria-live="polite"></div>
+            </div>
+
+            <footer id="scavenging-footer">
+                <p>Голубой квадрат — ты</p>
+                <p>Жёлтые квадраты — еда</p>
+                <p>Синие квадраты — вода</p>
+                <p>Большой белый квадрат — вход в бункер</p>
+            </footer>
+        </div>
+    </section>
+
+    <!-- БУНКЕР -->
+    <section id="bunker-screen" class="screen bunker-screen" aria-label="Бункер">
+        <div class="bunker-background"></div>
+
+        <aside id="bunker-mini-map-panel">
+            <div class="bunker-mini-map-header"><span>Карта бункера</span></div>
+            <canvas id="bunker-mini-map" width="220" height="170" aria-label="Мини-карта бункера"></canvas>
+            <p id="bunker-mini-map-caption">Голубой квадрат — твоё текущее местоположение</p>
+            <div id="bunker-mini-map-hint">Нажми <strong>E</strong>, чтобы открыть карту комнат</div>
+        </aside>
+
+        <div id="bunker-room-scene-actors" hidden>
+            <div id="room-hero-actor" class="room-scene-actor room-scene-hero">
+                <img id="room-hero-image" src="assets/hero-good.jpg" alt="Главный герой">
+                <div class="room-scene-name">Главный герой</div>
+            </div>
+
+            <div id="room-guest-actor" class="room-scene-actor room-scene-guest" hidden>
+                <img id="room-guest-image" src="" alt="Первый житель комнаты">
+                <div id="room-guest-name" class="room-scene-name"></div>
+            </div>
+
+            <div id="room-second-guest-actor" class="room-scene-actor room-scene-second-guest" hidden>
+                <img id="room-second-guest-image" src="" alt="Второй житель комнаты">
+                <div id="room-second-guest-name" class="room-scene-name"></div>
+            </div>
+
+            <div id="room-talk-hint" hidden>Нажми <strong>R</strong>, чтобы поговорить</div>
+        </div>
+
+        <header id="bunker-top-panel">
+            <div class="bunker-counter"><span>День</span><strong id="current-day">1</strong></div>
+
+            <div class="bunker-counter bunker-resource">
+                <span class="resource-icon resource-icon-food">■</span>
+                <span>Еда</span>
+                <strong id="bunker-food-count">0</strong>
+            </div>
+
+            <div class="bunker-counter bunker-resource">
+                <span class="resource-icon resource-icon-water">■</span>
+                <span>Вода</span>
+                <strong id="bunker-water-count">0</strong>
+            </div>
+
+            <div class="bunker-counter"><span>Семена</span><strong id="bunker-seed-count">0</strong></div>
+            <div class="bunker-counter"><span>Выживших</span><strong id="survivor-count">1</strong></div>
+
+            <button id="bunker-sound-button" class="icon-button" type="button" aria-label="Включить или выключить звук">🔊</button>
+        </header>
+
+        <div id="bunker-content">
+            <aside id="bunker-character-area">
+                <div id="main-character-card" class="bunker-character-card">
+                    <div class="character-photo-frame">
+                        <img id="main-character-image" src="assets/hero-good.jpg" alt="Главный персонаж">
+                        <div id="main-character-away-label" class="away-label" hidden>На вылазке</div>
+                    </div>
+
+                    <div class="character-short-info">
+                        <h2 id="main-character-name">Главный герой</h2>
+                        <p id="main-character-condition">Всё хорошо</p>
+                    </div>
+                </div>
+            </aside>
+
+            <section id="bunker-message-panel">
+                <p class="bunker-message-label">Последние события</p>
+                <div id="bunker-main-message" aria-live="polite">
+                    Ты успел попасть в бункер. Теперь начинается настоящее выживание.
+                </div>
+            </section>
+        </div>
+
+        <nav id="bunker-actions">
+            <button id="open-journal-button" class="game-button game-button-journal" type="button">Открыть журнал</button>
+            <button id="next-day-button" class="game-button game-button-primary" type="button" disabled>Следующий день</button>
+        </nav>
+
+        <p id="next-day-lock-message" class="next-day-lock-message">Сначала прочитай журнал.</p>
+    </section>
+
+    <!-- КАРТА КОМНАТ -->
+    <section id="room-map-screen" class="screen room-map-screen" aria-label="Карта комнат бункера">
+        <div id="room-map-interface">
+            <header id="room-map-hud">
+                <div class="room-map-hud-block room-map-hud-title"><span class="room-map-label">Режим</span><strong>Карта комнат</strong></div>
+                <div class="room-map-hud-block"><span class="room-map-label">Управление</span><strong>WASD / стрелки</strong></div>
+                <div class="room-map-hud-block"><span class="room-map-label">Вход</span><strong>E</strong></div>
+                <div class="room-map-hud-block"><span class="room-map-label">Назад</span><strong>Esc</strong></div>
+            </header>
+
+            <div id="room-map-wrapper">
+                <canvas id="room-map-canvas" width="960" height="600" aria-label="Схема внутренних комнат">
+                    Ваш браузер не поддерживает Canvas.
+                </canvas>
+                <div id="room-map-enter-hint" hidden>Нажми <strong>E</strong>, чтобы войти в комнату</div>
+            </div>
+
+            <footer id="room-map-footer">
+                <p>Левая комната — главная</p>
+                <p>Верхняя — Воздухан</p>
+                <p>Нижняя — Нн1 и Фрик</p>
+                <p>Правая — Нн2 и Обрыгашка</p>
+                <p>Центральная часть — проход</p>
+            </footer>
+        </div>
+    </section>
+
+    <!-- ВНУТРЕННИЙ КВЕСТОВЫЙ ЛАБИРИНТ -->
+    <section id="quest-screen" class="screen quest-screen" aria-label="Исследование внутренних помещений">
+        <div id="quest-interface">
+            <header id="quest-hud">
+                <div class="quest-hud-block quest-title-block"><span class="quest-hud-label">Задание</span><strong id="quest-title">Неизвестный коридор</strong></div>
+                <div class="quest-hud-block"><span class="resource-icon resource-icon-food">■</span><span class="quest-hud-label">Найдено еды</span><strong id="quest-food-count">0</strong></div>
+                <div class="quest-hud-block"><span class="resource-icon resource-icon-water">■</span><span class="quest-hud-label">Найдено воды</span><strong id="quest-water-count">0</strong></div>
+                <button id="quest-sound-button" class="icon-button" type="button" aria-label="Включить или выключить звук">🔊</button>
+            </header>
+
+            <div id="quest-game-wrapper">
+                <canvas id="quest-canvas" width="960" height="600" aria-label="Лабиринт внутреннего задания">
+                    Ваш браузер не поддерживает Canvas.
+                </canvas>
+                <div id="quest-goal-hint">Найди большой белый квадрат</div>
+                <div id="quest-pickup-notification" class="pickup-notification" aria-live="polite"></div>
+            </div>
+
+            <footer id="quest-footer">
+                <p>WASD или стрелки — передвижение</p>
+                <p>Голубой квадрат — персонаж</p>
+                <p>Белый квадрат — выход</p>
+                <p>Жёлтый квадрат — еда</p>
+                <p>Синий квадрат — вода</p>
+                <p>Ограничения времени нет</p>
+            </footer>
+        </div>
+    </section>
+
+    <!-- БОЛЬШАЯ ВЫЛАЗКА ГЛАВНОГО ГЕРОЯ -->
+    <section id="outside-expedition-screen" class="screen outside-expedition-screen" aria-label="Вылазка главного героя">
+        <div id="outside-expedition-interface">
+            <header id="outside-expedition-hud">
+                <div class="outside-hud-block outside-title-block"><span class="outside-hud-label">Вылазка</span><strong>Подземный комплекс</strong></div>
+                <div class="outside-hud-block outside-timer-block"><span class="outside-hud-label">Осталось</span><strong id="outside-expedition-timer">05:00</strong></div>
+                <div class="outside-hud-block"><span class="resource-icon resource-icon-food">■</span><span class="outside-hud-label">Еда</span><strong id="outside-expedition-food-count">0</strong></div>
+                <div class="outside-hud-block"><span class="resource-icon resource-icon-water">■</span><span class="outside-hud-label">Вода</span><strong id="outside-expedition-water-count">0</strong></div>
+                <div class="outside-hud-block outside-seed-block"><span class="outside-seed-symbol">◆</span><span class="outside-hud-label">Семена</span><strong id="outside-expedition-seed-count">0</strong></div>
+                <button id="outside-expedition-sound-button" class="icon-button" type="button" aria-label="Включить или выключить звук">🔊</button>
+            </header>
+
+            <div id="outside-expedition-game-wrapper">
+                <canvas id="outside-expedition-canvas" width="1600" height="1000" aria-label="Большой лабиринт вылазки">
+                    Ваш браузер не поддерживает Canvas.
+                </canvas>
+
+                <div id="outside-expedition-objective" class="outside-expedition-overlay">
+                    Собирай припасы и вернись до окончания времени
+                </div>
+
+                <div id="outside-expedition-interaction-hint" class="outside-expedition-interaction-hint" hidden>
+                    Нажми <strong>E</strong>, чтобы взаимодействовать
+                </div>
+
+                <button id="outside-expedition-return-button" class="game-button outside-return-button" type="button">
+                    Вернуться в бункер
+                </button>
+
+                <div id="outside-expedition-pickup-notification" class="pickup-notification" aria-live="polite"></div>
+            </div>
+
+            <footer id="outside-expedition-footer">
+                <p>Голубой квадрат — главный герой</p>
+                <p>Жёлтые квадраты — еда</p>
+                <p>Синие квадраты — вода</p>
+                <p>Ярко-синий квадрат — запас из 8 воды</p>
+                <p>Зелёные квадраты — семена помидоров</p>
+                <p>Красный квадрат — Обрыгашка</p>
+                <p>Бежевый квадрат — Фрик</p>
+                <p>Белая зона — досрочное возвращение</p>
+            </footer>
+        </div>
+    </section>
+
+    <!-- ЖУРНАЛ -->
+    <section id="journal-screen" class="screen journal-screen" aria-label="Журнал выживших">
+        <div id="journal-book">
+            <img id="journal-background-image" src="assets/journal.png" alt="">
+
+            <article id="journal-left-page" class="journal-page journal-left-page">
+                <div id="journal-left-content"></div>
+            </article>
+
+            <article id="journal-right-page" class="journal-page journal-right-page">
+                <div id="journal-right-content"></div>
+                <button id="journal-next-page-button" class="journal-arrow journal-arrow-right" type="button" aria-label="Следующая страница">➜</button>
+            </article>
+        </div>
+
+        <button id="close-journal-button" class="game-button journal-close-button" type="button" hidden>
+            Выйти из журнала
+        </button>
+    </section>
+
+    <!-- ШАБЛОН СОБЫТИЯ -->
+    <template id="journal-event-template">
+        <div class="journal-event">
+            <p class="journal-section-label">Событие дня</p>
+            <h2 class="journal-event-title"></h2>
+            <p class="journal-event-description"></p>
+            <div class="journal-event-result"></div>
+        </div>
+    </template>
+
+    <!-- ШАБЛОН ПЕРСОНАЖА -->
+    <template id="journal-character-template">
+        <article class="journal-character-card">
+            <div class="journal-character-header">
+                <img class="journal-character-image" src="" alt="">
+                <div>
+                    <h3 class="journal-character-name"></h3>
+                    <p class="journal-character-location"></p>
+                </div>
+            </div>
+
+            <div class="journal-character-statuses"></div>
+
+            <div class="journal-character-actions">
+                <div class="character-action-group">
+                    <button class="character-action-button feed-button" type="button">Покормить</button>
+                    <span class="character-action-resource">Еда: <strong class="character-food-value">0</strong></span>
+                </div>
+
+                <div class="character-action-group">
+                    <button class="character-action-button drink-button" type="button">Напоить</button>
+                    <span class="character-action-resource">Вода: <strong class="character-water-value">0</strong></span>
+                </div>
+
+                <div class="character-action-group">
+                    <button class="character-action-button expedition-button" type="button">На вылазку</button>
+                    <span class="character-action-resource expedition-hint">Главный герой — ручная вылазка</span>
+                </div>
+            </div>
+        </article>
+    </template>
+
+    <!-- ПРЕДЛОЖЕНИЕ ВНУТРЕННЕГО КВЕСТА -->
+    <section id="quest-offer-modal" class="modal" aria-modal="true" aria-labelledby="quest-offer-title" hidden>
+        <div class="modal-backdrop"></div>
+        <div class="modal-card quest-offer-card">
+            <p class="modal-label">Неизвестная часть бункера</p>
+            <h2 id="quest-offer-title">Старая дверь</h2>
+            <p id="quest-offer-description"></p>
+            <div class="quest-warning">После согласия начнётся исследование лабиринта. Ограничения времени не будет.</div>
+            <div class="modal-actions">
+                <button id="accept-quest-button" class="game-button game-button-accept" type="button">Проверить</button>
+                <button id="reject-quest-button" class="game-button game-button-danger" type="button">Не рисковать</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ВСТРЕЧА НА ВЫЛАЗКЕ -->
+    <section id="outside-recruit-modal" class="modal" aria-modal="true" aria-labelledby="outside-recruit-name" hidden>
+        <div class="modal-backdrop"></div>
+        <div class="modal-card outside-recruit-card">
+            <p class="modal-label">Встреча на вылазке</p>
+
+            <div class="outside-recruit-content">
+                <img id="outside-recruit-image" src="" alt="Встреченный персонаж">
+
+                <div class="outside-recruit-text">
+                    <h2 id="outside-recruit-name">Незнакомка</h2>
+                    <p id="outside-recruit-dialogue" class="outside-recruit-dialogue"></p>
+                    <p id="outside-recruit-description"></p>
+                    <p class="outside-recruit-question">Предложить ей жить в нашем бункере?</p>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button id="accept-outside-recruit-button" class="game-button game-button-accept" type="button">Пригласить</button>
+                <button id="reject-outside-recruit-button" class="game-button game-button-danger" type="button">Не приглашать</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ПРИХОД НОВОГО ПЕРСОНАЖА -->
+    <section id="newcomer-modal" class="modal" aria-modal="true" aria-labelledby="newcomer-name" hidden>
+        <div class="modal-backdrop"></div>
+        <div class="modal-card newcomer-card">
+            <p class="modal-label">Кто-то стучит в дверь</p>
+
+            <div class="newcomer-content">
+                <img id="newcomer-image" src="" alt="">
+
+                <div class="newcomer-text">
+                    <h2 id="newcomer-name"></h2>
+                    <p id="newcomer-description"></p>
+                    <p>Разрешить этому человеку остаться в бункере?</p>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button id="accept-newcomer-button" class="game-button game-button-accept" type="button">Впустить</button>
+                <button id="reject-newcomer-button" class="game-button game-button-danger" type="button">Отказать</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ИНФОРМАЦИОННОЕ ОКНО -->
+    <section id="information-modal" class="modal" aria-modal="true" aria-labelledby="information-modal-title" hidden>
+        <div class="modal-backdrop"></div>
+        <div class="modal-card information-card">
+            <h2 id="information-modal-title">Сообщение</h2>
+            <p id="information-modal-text"></p>
+            <button id="information-modal-button" class="game-button game-button-primary" type="button">Продолжить</button>
+        </div>
+    </section>
+
+    <!-- ПОДТВЕРЖДЕНИЕ ДОСРОЧНОГО ВОЗВРАЩЕНИЯ -->
+    <section id="outside-return-confirmation-modal" class="modal" aria-modal="true" aria-labelledby="outside-return-confirmation-title" hidden>
+        <div class="modal-backdrop"></div>
+        <div class="modal-card information-card">
+            <h2 id="outside-return-confirmation-title">Вернуться в бункер?</h2>
+            <p>Все уже собранные припасы и семена будут сохранены. Текущая вылазка завершится.</p>
+            <div class="modal-actions">
+                <button id="confirm-outside-return-button" class="game-button game-button-accept" type="button">Вернуться</button>
+                <button id="cancel-outside-return-button" class="game-button" type="button">Продолжить вылазку</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ЭКРАН ПОРАЖЕНИЯ -->
+    <section id="game-over-screen" class="screen" aria-labelledby="game-over-title">
+        <div class="game-over-card">
+            <p class="game-over-label">Конец истории</p>
+            <h2 id="game-over-title">Ты не выжил</h2>
+            <p id="game-over-reason">Ты не успел попасть в бункер.</p>
+
+            <div id="game-over-statistics">
+                <p>Прожито дней: <strong id="final-day-value">0</strong></p>
+                <p>Собрано еды: <strong id="final-food-value">0</strong></p>
+                <p>Собрано воды: <strong id="final-water-value">0</strong></p>
+                <p>Найдено семян: <strong id="final-seed-value">0</strong></p>
+            </div>
+
+            <button id="restart-game-button" class="game-button game-button-primary game-button-large" type="button">
+                Играть снова
+            </button>
+        </div>
+    </section>
+
+    <!-- ПЕРЕХОД МЕЖДУ ДНЯМИ -->
+    <section id="day-transition-screen" class="transition-screen" aria-live="polite" hidden>
+        <div class="day-transition-content">
+            <p>День</p>
+            <strong id="transition-day-number">2</strong>
+        </div>
+    </section>
+
+    <!-- АУДИО -->
+    <audio id="background-music" src="assets/background.mp3" preload="auto" loop></audio>
+    <audio id="arrival-sound" src="assets/arrival.mp3" preload="auto"></audio>
+
+</main>
+
+<script src="game.js"></script>
+</body>
+</html>
